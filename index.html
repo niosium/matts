@@ -182,6 +182,7 @@
         <div class="header-actions">
             <button id="nav-login-btn" class="btn-outline" onclick="showView('teacher-login')">Teacher Login</button>
             
+            <!-- Custom Dropdown for Categories -->
             <div class="md-dropdown" id="category-filter" tabindex="0" style="display: none;">
                 <div class="md-dropdown-value"><span id="c-filter-val">Videos</span> <span class="material-icons">arrow_drop_down</span></div>
                 <div class="md-dropdown-menu">
@@ -190,6 +191,7 @@
                 </div>
             </div>
 
+            <!-- Custom Dropdown for Teacher Classes -->
             <div class="md-dropdown" id="teacher-class-filter" tabindex="0" style="display: none;">
                 <div class="md-dropdown-value"><span id="t-filter-val">All Classes</span> <span class="material-icons">arrow_drop_down</span></div>
                 <div class="md-dropdown-menu" id="teacher-filter-menu">
@@ -535,7 +537,7 @@
                             </div>`;
                     }
                     
-                    return `<div class="${currentMode==='student'?'video-card':'video-card'}" style="animation-delay: ${i * 0.05}s">${innerContent}</div>`;
+                    return `<div class="video-card" style="animation-delay: ${i * 0.05}s">${innerContent}</div>`;
                 
                 } else {
                     // Render Notice Card
@@ -665,10 +667,12 @@
         function editListing(id) {
             let item = globalDataArray.find(v => v.id === id);
             if (item) {
-                editingDocId = id;
-                document.getElementById('modal-title').innerText = "Edit Listing";
-                document.getElementById('modal-type-toggle').style.display = 'none'; // Lock type
+                editingDocId = null; // Temporarily clear to allow switchModalType to work
                 switchModalType(item.type);
+                editingDocId = id; // Set it back
+                
+                document.getElementById('modal-title').innerText = "Edit Listing";
+                document.getElementById('modal-type-toggle').style.display = 'none'; // Lock type switcher
                 setModalDropdown(item.className, item.className);
                 
                 if (item.type === 'video') {
