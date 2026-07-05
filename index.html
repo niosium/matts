@@ -33,7 +33,14 @@
         }
 
         body { margin: 0; font-family: 'Roboto', sans-serif; background-color: var(--md-bg); color: var(--md-text); overflow-x: hidden; }
-        * { box-sizing: border-box; }
+        
+        /* Custom Material Theme Scrollbars */
+        * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--md-border) transparent; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--md-border); border-radius: 8px; border: 2px solid var(--md-bg); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--md-text-sec); }
+        .md-dropdown-menu::-webkit-scrollbar-thumb, .modal-content::-webkit-scrollbar-thumb { border: 2px solid var(--md-surface-elevated); }
 
         /* Elegant Animations */
         @keyframes slideUpFade {
@@ -75,17 +82,11 @@
         .search-bar .material-icons { color: var(--md-text-sec); padding-left: 12px; }
         .search-bar input { width: 100%; padding: 10px 12px; background: transparent; border: none; color: var(--md-text); font-size: 16px; outline: none; }
 
-        /* Top Ribbon Tabs (Videos vs Notices) */
-        .ribbon-tabs { display: none; background: var(--md-bg); padding: 0 24px; border-bottom: 1px solid var(--md-border); overflow-x: auto; position: sticky; top: 73px; z-index: 99; }
-        .ribbon-tab { padding: 16px 24px; color: var(--md-text-sec); font-weight: 500; cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s; white-space: nowrap; }
-        .ribbon-tab:hover { color: var(--md-text); }
-        .ribbon-tab.active { color: var(--md-primary); border-bottom-color: var(--md-primary); }
-
         /* Floating Label Inputs */
         .input-container { position: relative; margin: 20px 0; width: 100%; }
-        .input-container input, .input-container textarea { width: 100%; padding: 16px 16px 8px 16px; background: var(--md-surface); border: 1px solid var(--md-border); color: var(--md-text); border-radius: 4px; font-size: 16px; outline: none; transition: border-color 0.2s; font-family: 'Roboto', sans-serif; resize: vertical; }
-        .input-container input:focus, .input-container textarea:focus { border-color: var(--md-primary); border-width: 2px; padding-bottom: 7px; }
-        .input-container label { position: absolute; left: 16px; top: 12px; color: var(--md-text-sec); font-size: 16px; pointer-events: none; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .input-container input, .input-container textarea { width: 100%; padding: 14px 16px; background: var(--md-surface); border: 1px solid var(--md-border); color: var(--md-text); border-radius: 4px; font-size: 16px; outline: none; transition: border-color 0.2s; font-family: 'Roboto', sans-serif; resize: vertical; }
+        .input-container input:focus, .input-container textarea:focus { border-color: var(--md-primary); border-width: 2px; padding: 13px 15px; }
+        .input-container label { position: absolute; left: 16px; top: 14px; color: var(--md-text-sec); font-size: 16px; pointer-events: none; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
         .input-container input:focus ~ label, .input-container input:not(:placeholder-shown) ~ label,
         .input-container textarea:focus ~ label, .input-container textarea:not(:placeholder-shown) ~ label { top: -8px; left: 12px; font-size: 12px; color: var(--md-primary); background: var(--md-surface); padding: 0 4px; border-radius: 2px; }
 
@@ -161,7 +162,6 @@
             .header-actions { order: 2; margin-left: auto; gap: 8px; }
             .logo-text span { display: none; } /* Hide the subtitle on small screens to save space */
             .grid-container { padding: 16px; grid-template-columns: 1fr; }
-            .ribbon-tabs { padding: 0 16px; top: 125px; } /* Adjust sticky top due to taller header */
         }
     </style>
 </head>
@@ -182,6 +182,14 @@
         <div class="header-actions">
             <button id="nav-login-btn" class="btn-outline" onclick="showView('teacher-login')">Teacher Login</button>
             
+            <div class="md-dropdown" id="category-filter" tabindex="0" style="display: none;">
+                <div class="md-dropdown-value"><span id="c-filter-val">Videos</span> <span class="material-icons">arrow_drop_down</span></div>
+                <div class="md-dropdown-menu">
+                    <div class="md-dropdown-item" data-value="video">Videos</div>
+                    <div class="md-dropdown-item" data-value="notice">Notices</div>
+                </div>
+            </div>
+
             <div class="md-dropdown" id="teacher-class-filter" tabindex="0" style="display: none;">
                 <div class="md-dropdown-value"><span id="t-filter-val">All Classes</span> <span class="material-icons">arrow_drop_down</span></div>
                 <div class="md-dropdown-menu" id="teacher-filter-menu">
@@ -195,12 +203,6 @@
             </button>
         </div>
     </header>
-
-    <!-- Ribbon Tabs (For Dashboards) -->
-    <div id="ribbon-tabs" class="ribbon-tabs">
-        <div class="ribbon-tab active" id="tab-videos" onclick="switchAppTab('video')">Videos</div>
-        <div class="ribbon-tab" id="tab-notices" onclick="switchAppTab('notice')">Notices</div>
-    </div>
 
     <!-- VIEW 1: Student Welcome -->
     <main id="view-student-welcome" class="view-section center-screen">
@@ -345,6 +347,7 @@
                         dropdown.dataset.value = val;
                         dropdown.querySelector('.md-dropdown-value span:first-child').innerText = text;
                         
+                        if(dropdown.id === 'category-filter') { currentAppTab = val; updateGrids(); }
                         if(dropdown.id === 'student-class-select') selectedStudentClass = val;
                         if(dropdown.id === 'teacher-class-filter') { selectedTeacherFilter = val; updateGrids(); }
                         if(dropdown.id === 'modal-class-select') modalSelectedClass = val;
@@ -384,10 +387,10 @@
             document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
             document.getElementById('search-bar').style.display = 'none';
             document.getElementById('nav-login-btn').style.display = 'none';
+            document.getElementById('category-filter').style.display = 'none';
             document.getElementById('teacher-class-filter').style.display = 'none';
             document.getElementById('nav-logout-btn').style.display = 'none';
             document.getElementById('nav-create-btn').style.display = 'none';
-            document.getElementById('ribbon-tabs').style.display = 'none';
             document.getElementById('header-subtitle').innerText = '';
             document.getElementById('search-input').value = ''; 
 
@@ -402,7 +405,7 @@
                 document.getElementById('view-student-dash').style.display = 'block';
                 document.getElementById('search-bar').style.display = 'flex';
                 document.getElementById('nav-login-btn').style.display = 'block';
-                document.getElementById('ribbon-tabs').style.display = 'flex';
+                document.getElementById('category-filter').style.display = 'block';
                 document.getElementById('header-subtitle').innerText = `| ${selectedStudentClass}`;
                 updateGrids();
                 
@@ -413,21 +416,14 @@
                 currentMode = 'teacher';
                 document.getElementById('view-teacher-dash').style.display = 'block';
                 document.getElementById('search-bar').style.display = 'flex';
+                document.getElementById('category-filter').style.display = 'block';
                 document.getElementById('teacher-class-filter').style.display = 'block';
                 document.getElementById('nav-logout-btn').style.display = 'block';
                 document.getElementById('nav-create-btn').style.display = 'flex';
-                document.getElementById('ribbon-tabs').style.display = 'flex';
                 document.getElementById('header-subtitle').innerText = '| Teacher';
                 populateDynamicDropdowns();
                 updateGrids();
             }
-        }
-
-        function switchAppTab(tabType) {
-            currentAppTab = tabType;
-            document.getElementById('tab-videos').classList.toggle('active', tabType === 'video');
-            document.getElementById('tab-notices').classList.toggle('active', tabType === 'notice');
-            updateGrids();
         }
 
         function goHome() {
